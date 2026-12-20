@@ -6,6 +6,10 @@
 
 - **connectkeys/wiring:** generated Connect handlers are found in any layout (a `…connect` package), not only under `/proto/gen/`; an app generating into `gen/` no longer passes with zero handlers seen
 
+### Other
+
+- **ci:** quality gate, golangci-lint on new code and the complexity ratchet
+
 ## 0.4.0 - 2026-10-31
 
 ### Features
