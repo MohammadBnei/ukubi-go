@@ -9,6 +9,32 @@ permissions:
   contents: read
 
 jobs:
+  # The quality gate, as voconsteroid's and tinker's: golangci-lint 2.16.0 with .golangci.yml on what a change
+  # introduces, then the complexity ratchet. Both diff against origin/main, so the checkout is full. No cache: a cold
+  # lint of this module takes about a minute.
+  quality:
+    runs-on: k8s-ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: install golangci-lint 2.16.0
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-linux-amd64.tar.gz
+          echo "9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758  golangci-lint-2.16.0-linux-amd64.tar.gz" | sha256sum -c -
+          tar xzf golangci-lint-2.16.0-linux-amd64.tar.gz
+          echo "$RUNNER_TEMP/golangci-lint-2.16.0-linux-amd64" >> "$GITHUB_PATH"
+      # Only findings a change introduces fail (.golangci.yml); the ratchet stops complexity from growing (dev/ratchet.sh).
+      - run: golangci-lint run --new-from-merge-base=origin/main ./...
+      - run: sh dev/ratchet.sh origin/main
+
   go:
     runs-on: k8s-ubuntu-latest
     steps:
