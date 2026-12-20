@@ -160,6 +160,22 @@ func TestCheck(t *testing.T) {
 	if err != nil || handlers != 1 || len(findings) != 1 || !strings.Contains(findings[0], "with 0 wrapper WithInterceptors") {
 		t.Errorf("gen layout, no wrapper: %v %d %q", err, handlers, findings)
 	}
+	// Not handlers: an interceptor from a …connect package, and a handler from a package not named …connect.
+	findings, handlers, _, err = Check(tree(t, map[string]string{"cmd/other/main.go": `package main
+
+import (
+	"connectrpc.com/grpchealth"
+	"connectrpc.com/otelconnect"
+)
+
+func main() {
+	_, _ = otelconnect.NewInterceptor()
+	_, _ = grpchealth.NewHandler(nil)
+}
+`}), wrapper)
+	if err != nil || handlers != 1 || len(findings) != 0 {
+		t.Errorf("not handlers: %v %d %q", err, handlers, findings)
+	}
 	// An unaliased import is named by the wrapper's package clause, not its directory.
 	renamed := tree(t, map[string]string{"internal/errkeys/errkeys.go": "", "internal/err-keys/errkeys.go": goodWrapper,
 		"cmd/app/main.go": strings.Replace(server(goodHandler, goodServer), "/internal/errkeys", "/internal/err-keys", 1)})

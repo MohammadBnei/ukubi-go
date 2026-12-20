@@ -7,8 +7,8 @@
 // does. An unaliased import's name is the wrapper's own package name, else guessed from its path as goimports does.
 //
 // It finds generated Connect handlers by package name: an import path whose last element is a name ending in
-// "connect" (appv1connect), as protoc-gen-connect-go names them, in any layout. The check is still syntactic, so a
-// caller asserts handlers and servers are above zero.
+// "connect" (appv1connect), as protoc-gen-connect-go names them, in any layout. A package_suffix option that drops
+// the suffix hides them. The check is still syntactic, so a caller asserts handlers and servers are above zero.
 package wiring
 
 import (
