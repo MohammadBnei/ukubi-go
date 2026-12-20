@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **connectkeys/wiring:** generated Connect handlers are found in any layout (a `…connect` package), not only under `/proto/gen/`; an app generating into `gen/` no longer passes with zero handlers seen
+
 ## 0.4.0 - 2026-10-31
 
 ### Features

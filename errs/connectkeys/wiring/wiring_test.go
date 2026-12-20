@@ -147,6 +147,19 @@ func TestCheck(t *testing.T) {
 	if err != nil || handlers != 3 || len(findings) != 1 || !strings.Contains(findings[0], "NewUnaryHandler with 0 wrapper") {
 		t.Errorf("hand-built: %v %d %q", err, handlers, findings)
 	}
+	// Generated handlers count in any layout (gen/<pkg>/v1/…connect, as voconsteroid generates), and are checked.
+	other := func(h string) map[string]string {
+		return map[string]string{"cmd/app/main.go": strings.Replace(server(h, goodServer),
+			"example.com/app/proto/gen/go/app/v1/appv1connect", "example.com/app/gen/app/v1/appv1connect", 1)}
+	}
+	findings, handlers, _, err = Check(tree(t, other(goodHandler)), wrapper)
+	if err != nil || handlers != 1 || len(findings) != 0 {
+		t.Errorf("gen layout: %v %d %q", err, handlers, findings)
+	}
+	findings, handlers, _, err = Check(tree(t, other("appv1connect.NewAppServiceHandler(nil)")), wrapper)
+	if err != nil || handlers != 1 || len(findings) != 1 || !strings.Contains(findings[0], "with 0 wrapper WithInterceptors") {
+		t.Errorf("gen layout, no wrapper: %v %d %q", err, handlers, findings)
+	}
 	// An unaliased import is named by the wrapper's package clause, not its directory.
 	renamed := tree(t, map[string]string{"internal/errkeys/errkeys.go": "", "internal/err-keys/errkeys.go": goodWrapper,
 		"cmd/app/main.go": strings.Replace(server(goodHandler, goodServer), "/internal/errkeys", "/internal/err-keys", 1)})

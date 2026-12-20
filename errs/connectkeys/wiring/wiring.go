@@ -6,9 +6,9 @@
 // ukubicheck). It skips testdata, vendor, directories starting with "." or "_" and nested modules, as the go tool
 // does. An unaliased import's name is the wrapper's own package name, else guessed from its path as goimports does.
 //
-// It finds generated Connect handlers by layout: a package whose import path contains /proto/gen/ and ends in
-// "connect", as buf generates them. An app that generates elsewhere sees no handlers, so the check would pass
-// vacuously: a caller asserts handlers and servers are above zero.
+// It finds generated Connect handlers by package name: an import path whose last element is a name ending in
+// "connect" (appv1connect), as protoc-gen-connect-go names them, in any layout. The check is still syntactic, so a
+// caller asserts handlers and servers are above zero.
 package wiring
 
 import (
@@ -47,7 +47,7 @@ var serverInterceptors = map[string]bool{"UnaryInterceptor": true, "StreamInterc
 // Check walks the Go module at root. wrapper is the import path of the app's package that holds its *connectkeys.Keys
 // and exports WithInterceptors, UnaryServerInterceptor and StreamServerInterceptor, each returning that Keys' own.
 //
-// Every generated Connect handler (a New…Handler from a /proto/gen/ …connect package), and every one built by hand
+// Every generated Connect handler (a New…Handler from a …connect package), and every one built by hand
 // outside generated files (connect.New…Handler), takes wrapper.WithInterceptors as its first option, exactly once, and otherwise only direct calls to connect's own With* options, none of which
 // carries interceptors (no connect.WithInterceptors, WithHandlerOptions, WithOptions, WithRequestGate, no spread). Every grpc.NewServer
 // opens with grpc.ChainUnaryInterceptor(wrapper.UnaryServerInterceptor(), …) and
@@ -98,6 +98,14 @@ func Check(root, wrapper string) (findings []string, handlers, servers int, err 
 		return nil
 	})
 	return findings, handlers, servers, err
+}
+
+// generatedConnect: a package protoc-gen-connect-go writes, named <proto package>connect (appv1connect), wherever
+// the app generates it (proto/gen/go/…, gen/…). connect's own package is not one.
+// ponytail: by name; a hand-written package whose name ends in connect and has New…Handler funcs would count too.
+func generatedConnect(p string) bool {
+	base := path.Base(p)
+	return p != connectPkg && len(base) > len("connect") && strings.HasSuffix(base, "connect")
 }
 
 func module(root string) (string, error) {
@@ -292,7 +300,7 @@ func checkFile(file *ast.File, pkg, wrapper, wname string, add func(f string, a 
 		path, name := sel(c.Fun)
 		skip := 0 // the handler's arguments before its options
 		switch {
-		case strings.HasSuffix(path, "connect") && strings.Contains(path, "/proto/gen/") && strings.HasPrefix(name, "New") && strings.HasSuffix(name, "Handler"):
+		case generatedConnect(path) && strings.HasPrefix(name, "New") && strings.HasSuffix(name, "Handler"):
 			skip = 1 // the service
 		case path == connectPkg && strings.HasPrefix(name, "New") && strings.Contains(name, "Handler") && !generated:
 			skip = 2 // the procedure and the function
