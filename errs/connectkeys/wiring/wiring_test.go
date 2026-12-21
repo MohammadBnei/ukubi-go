@@ -69,10 +69,10 @@ func tree(t *testing.T, files map[string]string) string {
 			continue // "" deletes
 		}
 		p = filepath.Join(root, p)
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+		if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -121,7 +121,7 @@ func TestCheck(t *testing.T) {
 			"\t\"example.com/app/internal/errkeys\"\n", "", "errkeys.", "").Replace(server(goodHandler, goodServer))}, ""},
 		{"wrapper without connectkeys", map[string]string{"internal/errkeys/errkeys.go": strings.Replace(goodWrapper,
 			"\t\"github.com/MohammadBnei/ukubi-go/errs/connectkeys\"\n", "", 1)}, "wrapper WithInterceptors does not return"}, // first of three
-		{"wrapper missing a function", map[string]string{"internal/errkeys/errkeys.go": goodWrapper[:strings.Index(goodWrapper, "\nfunc StreamServerInterceptor")]}, "wrapper has no StreamServerInterceptor"},
+		{"wrapper missing a function", map[string]string{"internal/errkeys/errkeys.go": goodWrapper[:strings.Index(goodWrapper, "\nfunc StreamServerInterceptor")]}, "wrapper has no StreamServerInterceptor"}, //nolint:gocritic // the marker is in the goodWrapper fixture
 		{"skipped dirs and tests", map[string]string{"testdata/x/bad.go": bad, "vendor/x/bad.go": bad, "_old/bad.go": bad, ".git/bad.go": bad, "cmd/app/main_test.go": bad}, ""},
 	} {
 		findings, handlers, servers, err := Check(tree(t, c.files), wrapper)

@@ -60,8 +60,8 @@ func TestSpans(t *testing.T) {
 	tr := WithExporter(exp, "ukubi-game")
 	h := tr.Handler("GET /api/x/{id}", plain{})
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("GET", "/api/x/7", nil)
-	r.Header.Set("traceparent", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/x/7", nil)
+	r.Header.Set("Traceparent", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
 	h.ServeHTTP(w, r)
 	if w.Code != http.StatusTeapot {
 		t.Errorf("the answer: %d", w.Code)
@@ -101,7 +101,7 @@ func TestAPISpans(t *testing.T) {
 	srv := httptest.NewServer(h)
 	defer srv.Close()
 	req := connect.NewRequest(&emptypb.Empty{})
-	req.Header().Set("traceparent", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+	req.Header().Set("Traceparent", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
 	_, err := connect.NewClient[emptypb.Empty, emptypb.Empty](srv.Client(), srv.URL+procedure).CallUnary(context.Background(), req)
 	if connect.CodeOf(err) != connect.CodeUnimplemented {
 		t.Fatalf("the answer: %v", err)
@@ -159,7 +159,7 @@ func TestErrorHandler(t *testing.T) {
 		return
 	}
 	for mode := range want {
-		cmd := exec.Command(os.Args[0], "-test.run=^TestErrorHandler$", "-test.count=1")
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestErrorHandler$", "-test.count=1") //nolint:gosec // test: re-runs this test binary with a fixed flag
 		cmd.Env = append(os.Environ(), "TELEMETRY_ERROR_HANDLER="+mode)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("%s: %v\n%s", mode, err, out)

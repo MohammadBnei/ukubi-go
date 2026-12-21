@@ -70,7 +70,7 @@ func TestIDsOnly(t *testing.T) {
 	h := tr.Handler("/x", http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		sc = trace.SpanContextFromContext(r.Context())
 	}))
-	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/x", nil))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil))
 	if !sc.IsValid() {
 		t.Error("no valid span context in the handler")
 	}

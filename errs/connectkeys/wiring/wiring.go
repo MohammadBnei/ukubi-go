@@ -109,7 +109,7 @@ func generatedConnect(p string) bool {
 }
 
 func module(root string) (string, error) {
-	f, err := os.Open(filepath.Join(root, "go.mod"))
+	f, err := os.Open(filepath.Join(root, "go.mod")) //nolint:gosec // the root is the checked module the caller names; reading its files is the point
 	if err != nil {
 		return "", err
 	}

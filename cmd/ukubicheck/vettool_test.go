@@ -19,12 +19,12 @@ import (
 // An excluded test file is skipped; a //line directive naming a test file does not skip a file. A clean package exits 0.
 func TestVettool(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "ukubicheck")
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(t.Context(), "go", "build", "-o", bin, ".").CombinedOutput(); err != nil { //nolint:gosec // test: fixed go command and a temp path
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
 	cache := t.TempDir()
 	vet := func(cgo, pattern string) ([]string, int) {
-		cmd := exec.Command("go", "vet", "-vettool="+bin, "-envban.allow=cfg/config.go", "-errkeys.type=example.com/vt/keys.Key",
+		cmd := exec.CommandContext(t.Context(), "go", "vet", "-vettool="+bin, "-envban.allow=cfg/config.go", "-errkeys.type=example.com/vt/keys.Key", //nolint:gosec // test: fixed go command, flags and testdata path
 			"-errkeys.registry=keys/keys.go", pattern)
 		cmd.Dir = filepath.Join("testdata", "vettool")
 		cmd.Env = append(os.Environ(), "GOCACHE="+cache, "GOFLAGS=", "GOWORK=off", "GOPROXY=off", "GOTOOLCHAIN=local", "CGO_ENABLED="+cgo)

@@ -63,7 +63,7 @@ func New(endpoint, service string) (*Tracing, error) {
 		return nil, fmt.Errorf("telemetry: the traces endpoint %q is not an http(s) URL with a host", endpoint)
 	}
 	exp, err := otlptracehttp.New(context.Background(), otlptracehttp.WithEndpointURL(endpoint),
-		otlptracehttp.WithProxy(func(*http.Request) (*url.URL, error) { return nil, nil })) // in-cluster: no proxy
+		otlptracehttp.WithProxy(func(*http.Request) (*url.URL, error) { return nil, nil })) //nolint:nilnil // http.Transport.Proxy: (nil, nil) means no proxy (in-cluster)
 	if err != nil {
 		return nil, err
 	}
