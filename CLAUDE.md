@@ -8,7 +8,7 @@ Rules: workspace CLAUDE.md; code design mountain `plan/15-architecture.md`; chan
 
 ## Commands (the `checks` workflow, `.github/workflows/checks.yml`, Forgejo Actions on `k8s-ubuntu-latest`)
 - `go vet ./...`, `gofmt -l .` (must print nothing), `go test -race ./...`.
-- Quality gate (`quality` job): `golangci-lint run --new-from-merge-base=origin/main ./...` (v2.16.0, `.golangci.yml`, shared with voconsteroid and tinker) and `sh dev/ratchet.sh origin/main` (complexity may not grow).
+- Quality gate (`quality` job): `golangci-lint run ./...` over the whole module, 0 issues required (v2.16.0, `.golangci.yml`, shared with voconsteroid and tinker) and `sh dev/ratchet.sh origin/main` (complexity may not grow).
 - Dogfood: ukubicheck runs on this repo as a vettool (see the "ukubicheck (dogfood)" step for the exact invocation).
 - `cd proto && buf lint`; `buf breaking` against the base; `buf generate --clean` must leave no diff.
 

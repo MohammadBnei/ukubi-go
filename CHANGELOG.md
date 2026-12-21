@@ -8,7 +8,7 @@
 
 ### Other
 
-- **ci:** quality gate, golangci-lint on new code and the complexity ratchet
+- **ci:** quality gate, golangci-lint on the whole module (0 issues) and the complexity ratchet
 
 ## 0.4.0 - 2026-10-31
 
