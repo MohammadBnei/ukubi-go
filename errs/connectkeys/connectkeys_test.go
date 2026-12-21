@@ -216,10 +216,10 @@ func TestNew(t *testing.T) {
 		}
 	}
 	keyOnly := New(msg(t, "a.v1", str("key", 1)))
-	if !panics(func() { keyOnly.Sourced(connect.CodeUnavailable, "store.unavailable", "store", nil) }) {
+	if !panics(func() { _ = keyOnly.Sourced(connect.CodeUnavailable, "store.unavailable", "store", nil) }) {
 		t.Error("Sourced dropped a source")
 	}
-	if panics(func() { keyOnly.Connect(connect.CodeUnavailable, "store.unavailable", nil) }) {
+	if panics(func() { _ = keyOnly.Connect(connect.CodeUnavailable, "store.unavailable", nil) }) {
 		t.Error("Connect on a key-only template panicked")
 	}
 }

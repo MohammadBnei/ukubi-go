@@ -62,8 +62,10 @@ func (c Code) Status() int {
 		return 503
 	case DeadlineExceeded:
 		return 504
+	case Unknown, Internal, DataLoss:
+		return 500
 	}
-	return 500 // unknown, internal, data_loss
+	return 500 // a code outside the 16
 }
 
 // Valid: c is one of the 16.
@@ -164,7 +166,9 @@ func Write(w http.ResponseWriter, err error) {
 	h.Set("Content-Type", "application/json")
 	h.Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(e.Code.Status())
-	_ = json.NewEncoder(w).Encode(Body{Code: e.Code, Key: string(e.Key), Message: e.Say, Source: e.Source, Detail: e.Detail})
+	if err := json.NewEncoder(w).Encode(Body{Code: e.Code, Key: string(e.Key), Message: e.Say, Source: e.Source, Detail: e.Detail}); err != nil {
+		slog.Error(fmt.Sprintf("write error body: %v", err)) // the status line is out already: log, nothing else to do
+	}
 }
 
 // IsBody: resp's body is an error of the model (IsModel), judged on its first MiB. The body stays whole: what was
