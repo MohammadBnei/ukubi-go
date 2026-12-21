@@ -1,6 +1,7 @@
 package wiring
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,9 +63,7 @@ func tree(t *testing.T, files map[string]string) string {
 		"internal/errkeys/errkeys.go": goodWrapper,
 		"cmd/app/main.go":             server(goodHandler, goodServer),
 	}
-	for p, s := range files {
-		all[p] = s
-	}
+	maps.Copy(all, files)
 	for p, s := range all {
 		if s == "" {
 			continue // "" deletes

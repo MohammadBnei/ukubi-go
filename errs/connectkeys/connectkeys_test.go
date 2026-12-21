@@ -36,16 +36,16 @@ const keyChanged errs.Key = "agent.definition_changed"
 type fd = descriptorpb.FieldDescriptorProto
 
 func str(name string, num int32) *fd {
-	return &fd{Name: proto.String(name), Number: proto.Int32(num), Type: descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
-		Label: descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(), JsonName: proto.String(name)}
+	return &fd{Name: new(name), Number: new(num), Type: descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
+		Label: descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(), JsonName: new(name)}
 }
 
 // msg is a template detail full name pkg.ErrorKey with fields, built at run time: no generated code, no registry.
 func msg(t testing.TB, pkg string, fields ...*fd) proto.Message {
 	t.Helper()
 	f, err := protodesc.NewFile(&descriptorpb.FileDescriptorProto{
-		Name: proto.String(strings.ReplaceAll(pkg, ".", "/") + "/errors.proto"), Package: proto.String(pkg), Syntax: proto.String("proto3"),
-		MessageType: []*descriptorpb.DescriptorProto{{Name: proto.String("ErrorKey"), Field: fields}},
+		Name: new(strings.ReplaceAll(pkg, ".", "/") + "/errors.proto"), Package: new(pkg), Syntax: new("proto3"),
+		MessageType: []*descriptorpb.DescriptorProto{{Name: new("ErrorKey"), Field: fields}},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -57,15 +57,15 @@ func msg(t testing.TB, pkg string, fields ...*fd) proto.Message {
 func oneof(t testing.TB, synthetic bool) proto.Message {
 	t.Helper()
 	src := str("source", 2)
-	src.OneofIndex, src.Proto3Optional = proto.Int32(0), proto.Bool(synthetic)
+	src.OneofIndex, src.Proto3Optional = proto.Int32(0), new(synthetic)
 	name := "o"
 	if synthetic {
 		name = "_source"
 	}
 	f, err := protodesc.NewFile(&descriptorpb.FileDescriptorProto{
-		Name: proto.String("o/v1/errors.proto"), Package: proto.String("o.v1"), Syntax: proto.String("proto3"),
-		MessageType: []*descriptorpb.DescriptorProto{{Name: proto.String("ErrorKey"), Field: []*fd{str("key", 1), src},
-			OneofDecl: []*descriptorpb.OneofDescriptorProto{{Name: proto.String(name)}}}},
+		Name: new("o/v1/errors.proto"), Package: new("o.v1"), Syntax: new("proto3"),
+		MessageType: []*descriptorpb.DescriptorProto{{Name: new("ErrorKey"), Field: []*fd{str("key", 1), src},
+			OneofDecl: []*descriptorpb.OneofDescriptorProto{{Name: new(name)}}}},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -240,8 +240,7 @@ func TestTwoDetails(t *testing.T) {
 		"empty":    both.withConnectKey(both.withConnectKey(New(shared, old).Connect(connect.CodeAborted, "", nil))),
 	} {
 		var names []string
-		var ce *connect.Error
-		if errors.As(err, &ce) {
+		if ce, ok := errors.AsType[*connect.Error](err); ok {
 			for _, d := range ce.Details() {
 				names = append(names, d.Type())
 			}
@@ -431,9 +430,7 @@ func TestSentinelUnchanged(t *testing.T) {
 	} {
 		var wg sync.WaitGroup
 		for range 20 {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				got := k.withConnectKey(c.sentinel)
 				var ce *connect.Error
 				if k.Of(got) != KeyInternal || !errors.As(got, &ce) || ce.Code() != connect.CodeNotFound || ce.Message() != "no such thread" ||
@@ -441,7 +438,7 @@ func TestSentinelUnchanged(t *testing.T) {
 					(c.details > 0 && ce.Details()[0].Type() != why.Type()) {
 					t.Errorf("%s: keyed: %v", c.name, got)
 				}
-			}()
+			})
 		}
 		wg.Wait()
 		if k.Of(c.sentinel) != "" || len(c.sentinel.Details()) != c.details || c.sentinel.Meta().Get("X-Why") != c.meta {

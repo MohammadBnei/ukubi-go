@@ -27,7 +27,7 @@ func TestLogger(t *testing.T) {
 	unsampled := trace.NewSpanContext(trace.SpanContextConfig{TraceID: trace.TraceID{3}, SpanID: trace.SpanID{4}})
 	l.InfoContext(trace.ContextWithSpanContext(context.Background(), unsampled), "six") // a sampler's no: still a span
 	var lines []map[string]any
-	for _, b := range bytes.Split(bytes.TrimSpace(buf.Bytes()), []byte("\n")) {
+	for b := range bytes.SplitSeq(bytes.TrimSpace(buf.Bytes()), []byte("\n")) {
 		var m map[string]any
 		if err := json.Unmarshal(b, &m); err != nil {
 			t.Fatalf("not JSON: %s", b)

@@ -175,8 +175,7 @@ func (k *Keys) found(err error) []protoreflect.Message {
 			}
 		}
 	}
-	var ce *connect.Error
-	if errors.As(err, &ce) {
+	if ce, ok := errors.AsType[*connect.Error](err); ok {
 		for _, d := range ce.Details() {
 			visit(d.Type(), d.Bytes())
 		}

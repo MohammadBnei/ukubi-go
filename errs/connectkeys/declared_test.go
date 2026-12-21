@@ -71,7 +71,7 @@ func TestCheckDeclared(t *testing.T) {
 		{
 			name: "an enum value with no wire string",
 			mutate: func(fd *descriptorpb.FileDescriptorProto) {
-				fd.EnumType[0].Value = append(fd.EnumType[0].Value, &descriptorpb.EnumValueDescriptorProto{Name: proto.String("TEST_ERROR_KEY_BARE"), Number: proto.Int32(3)})
+				fd.EnumType[0].Value = append(fd.EnumType[0].Value, &descriptorpb.EnumValueDescriptorProto{Name: new("TEST_ERROR_KEY_BARE"), Number: proto.Int32(3)})
 			},
 			registry: good,
 			want:     "test.v1.TEST_ERROR_KEY_BARE declares no key: give it (ukubi.errors.v1.key)",
@@ -81,7 +81,7 @@ func TestCheckDeclared(t *testing.T) {
 			mutate: func(fd *descriptorpb.FileDescriptorProto) {
 				opts := &descriptorpb.EnumValueOptions{}
 				proto.SetExtension(opts, errorsv1.E_Key, "test.full")
-				fd.EnumType[0].Value = append(fd.EnumType[0].Value, &descriptorpb.EnumValueDescriptorProto{Name: proto.String("TEST_ERROR_KEY_FULL_AGAIN"), Number: proto.Int32(3), Options: opts})
+				fd.EnumType[0].Value = append(fd.EnumType[0].Value, &descriptorpb.EnumValueDescriptorProto{Name: new("TEST_ERROR_KEY_FULL_AGAIN"), Number: proto.Int32(3), Options: opts})
 			},
 			registry: good,
 			want:     `test.v1.TEST_ERROR_KEY_FULL and test.v1.TEST_ERROR_KEY_FULL_AGAIN both declare "test.full"`,

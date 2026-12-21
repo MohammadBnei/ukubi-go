@@ -40,7 +40,7 @@ func TestVettool(t *testing.T) {
 			t.Fatal(err)
 		}
 		var lines []string
-		for _, l := range strings.Split(string(out), "\n") {
+		for l := range strings.SplitSeq(string(out), "\n") {
 			l = strings.TrimPrefix(l, abs+string(filepath.Separator)) // a //line name is printed absolute
 			if diag.MatchString(l) {
 				lines = append(lines, l)

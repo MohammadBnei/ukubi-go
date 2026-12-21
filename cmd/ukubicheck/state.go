@@ -338,8 +338,8 @@ func flat(t types.Type) bool {
 	case *types.Array:
 		return flat(u.Elem())
 	case *types.Struct:
-		for i := range u.NumFields() {
-			if !flat(u.Field(i).Type()) {
+		for field := range u.Fields() {
+			if !flat(field.Type()) {
 				return false
 			}
 		}

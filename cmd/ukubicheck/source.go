@@ -72,7 +72,7 @@ func relFile(pass *analysis.Pass, name string) string {
 // list is a comma-separated flag's set.
 func list(s string) map[string]bool {
 	m := map[string]bool{}
-	for _, v := range strings.Split(s, ",") {
+	for v := range strings.SplitSeq(s, ",") {
 		if v = strings.TrimSpace(v); v != "" {
 			m[path.Clean(v)] = true
 		}
