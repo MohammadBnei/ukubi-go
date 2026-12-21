@@ -57,7 +57,7 @@ func pkgState() *analysis.Analyzer {
 	}
 	a.Run = func(pass *analysis.Pass) (any, error) {
 		if pass.Module == nil || pass.Module.Path == "" {
-			return nil, nil // the standard library, or no module: nothing to scope writes to
+			return nil, nil //nolint:nilnil // analysis.Analyzer.Run contract; here the standard library or no module: nothing to scope writes to
 		}
 		var srcs []source
 		for _, s := range sources(pass) {
@@ -69,14 +69,14 @@ func pkgState() *analysis.Analyzer {
 			declarations(pass, s.File)
 		}
 		if pass.Module.Version != "" {
-			return nil, nil // a dependency module, visited for its table facts only: its writes are not this module's
+			return nil, nil //nolint:nilnil // analysis.Analyzer.Run contract; here a dependency module, visited for its table facts only
 		}
 		mod := pass.Module.Path
 		for _, s := range srcs {
 			writes(pass, s.File, func(p *types.Package) bool { return p.Path() == mod || strings.HasPrefix(p.Path(), mod+"/") })
 			tableUses(pass, s.File)
 		}
-		return nil, nil
+		return nil, nil //nolint:nilnil // analysis.Analyzer.Run: (nil, nil) is "no result, no error"
 	}
 	return a
 }
@@ -91,7 +91,7 @@ func declarations(pass *analysis.Pass, f *ast.File) {
 			continue
 		}
 		for _, sp := range g.Specs {
-			vs := sp.(*ast.ValueSpec)
+			vs, _ := sp.(*ast.ValueSpec) // a var GenDecl holds only value specs
 			for i, id := range vs.Names {
 				if id.Name == "_" {
 					if i < len(vs.Values) {
@@ -288,7 +288,7 @@ func tableUses(pass *analysis.Pass, f *ast.File) {
 			default:
 				break climb
 			}
-			use = stack[i].(ast.Expr)
+			use, _ = stack[i].(ast.Expr) // a parent of an expression is an expression here
 		}
 		t := info.TypeOf(use)
 		if tu, ok := t.(*types.Tuple); ok { // v, ok := tbl[k]: the value is the tuple's first

@@ -71,7 +71,7 @@ func CheckDeclared(registry []errs.Key, services ...protoreflect.ServiceDescript
 		keys := byFile[sd.ParentFile().Path()]
 		for i := range sd.Methods().Len() {
 			m := sd.Methods().Get(i)
-			for _, k := range proto.GetExtension(m.Options(), errorsv1.E_Keys).([]string) {
+			for _, k := range methodKeys(m) {
 				if _, ok := keys[errs.Key(k)]; !ok && errs.Key(k) != KeyInternal {
 					bad("%s lists %q, which no key enum in %s declares", m.FullName(), k, sd.ParentFile().Path())
 				}
@@ -98,7 +98,14 @@ func CheckDeclared(registry []errs.Key, services ...protoreflect.ServiceDescript
 	return errors.Join(found...)
 }
 
+// methodKeys is m's (ukubi.errors.v1.keys), nil without any.
+func methodKeys(m protoreflect.MethodDescriptor) []string {
+	ks, _ := proto.GetExtension(m.Options(), errorsv1.E_Keys).([]string)
+	return ks
+}
+
 // wire is v's (ukubi.errors.v1.key), "" without one.
 func wire(v protoreflect.EnumValueDescriptor) errs.Key {
-	return errs.Key(proto.GetExtension(v.Options(), errorsv1.E_Key).(string))
+	s, _ := proto.GetExtension(v.Options(), errorsv1.E_Key).(string) // unset: ""
+	return errs.Key(s)
 }

@@ -119,7 +119,7 @@ func envBan() *analysis.Analyzer {
 			envSyntax(f, check(rel), true)
 		}
 		control(pass, allowed, present, reads, "-envban.allow", "reads no environment")
-		return nil, nil
+		return nil, nil //nolint:nilnil // analysis.Analyzer.Run: (nil, nil) is "no result, no error"
 	}
 	return a
 }

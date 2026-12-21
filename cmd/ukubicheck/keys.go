@@ -47,17 +47,7 @@ func errKeys() *analysis.Analyzer {
 			}
 			present[s.rel] = s.Package
 			if reg[s.rel] {
-				for _, d := range s.Decls {
-					if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.CONST {
-						for _, sp := range g.Specs {
-							for _, id := range sp.(*ast.ValueSpec).Names {
-								if c, ok := pass.TypesInfo.Defs[id].(*types.Const); ok && isKey(c.Type()) {
-									consts[s.rel]++
-								}
-							}
-						}
-					}
-				}
+				consts[s.rel] = keyConsts(pass.TypesInfo, s.File, isKey)
 				continue
 			}
 			ast.Inspect(s.File, func(n ast.Node) bool {
@@ -77,9 +67,31 @@ func errKeys() *analysis.Analyzer {
 			})
 		}
 		control(pass, reg, present, consts, "-errkeys.registry", "declares no key constant")
-		return nil, nil
+		return nil, nil //nolint:nilnil // analysis.Analyzer.Run: (nil, nil) is "no result, no error"
 	}
 	return a
+}
+
+// keyConsts counts the constants f declares of the key type.
+func keyConsts(info *types.Info, f *ast.File, isKey func(types.Type) bool) (n int) {
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok || g.Tok != token.CONST {
+			continue
+		}
+		for _, sp := range g.Specs {
+			vs, ok := sp.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for _, id := range vs.Names {
+				if c, ok := info.Defs[id].(*types.Const); ok && isKey(c.Type()) {
+					n++
+				}
+			}
+		}
+	}
+	return n
 }
 
 // keyMade is how e, an expression of the key type, makes a key, or "" when it passes one on.

@@ -52,7 +52,7 @@ func logLevel() *analysis.Analyzer {
 		if wrapper && first != nil && uses == 0 {
 			pass.Reportf(first.Package, "-loglevel.wrappers %s uses no log: the check no longer sees it", relDir(pass))
 		}
-		return nil, nil
+		return nil, nil //nolint:nilnil // analysis.Analyzer.Run: (nil, nil) is "no result, no error"
 	}
 	return a
 }
