@@ -16,7 +16,7 @@ Packages are added by pull request; each one is listed here with its import path
 | proto/gen/go/ukubi/errors/v1 | `github.com/MohammadBnei/ukubi-go/proto/gen/go/ukubi/errors/v1` | `ukubi.errors.v1.ErrorKey {string key = 1; string source = 2;}`, the shared error detail, generated from `proto/ukubi/errors/v1/errors.proto`. Its fields are `agentfleet.v1.ErrorKey`'s and `bridge.v1.ErrorKey`'s, number for number. |
 | proto/gen/go/ukubi/errors/v1 (options) | same | `(ukubi.errors.v1.key)` on an enum value, the wire string of the key it declares, and `(ukubi.errors.v1.keys)` on an RPC, the keys it may return, from `proto/ukubi/errors/v1/options.proto`. A service declares its keys as one enum in its own proto file; buf breaking then refuses a key renamed or removed. |
 | telemetry | `github.com/MohammadBnei/ukubi-go/telemetry` | Traces over OTLP/HTTP when an endpoint is set, and the JSON logger with trace ids. `Interceptors()` is otelconnect's, for a Connect handler's RPC spans, and `ServerOption()` otelgrpc's, for a gRPC server's (none without an endpoint); every importer links connect-go, otelconnect and otelgrpc. `WithExporter(nil, service)` keeps spans and trace ids with nothing exported. `NewLoggerAt` is the logger with a minimum level. |
-| ukubicheck | `github.com/MohammadBnei/ukubi-go/cmd/ukubicheck` | A `go vet -vettool` binary: only the config file reads the environment, keys are the registry's constants, no mutable package-level state, no `log` package outside the wrappers. See [ukubicheck](#ukubicheck). |
+| ukubicheck | `github.com/MohammadBnei/ukubi-go/cmd/ukubicheck` | A `go vet -vettool` binary: only the config file reads the environment, keys are the registry's constants, no mutable package-level state, no `log` package outside the wrappers. See [ukubicheck](#ukubicheck). `ukubicheck gate` is the whole Go quality gate of a repo: see [The gate](#the-gate). |
 
 With an endpoint, `telemetry.New` sets OTel's error handler, so errors reported through `otel.Handle` (export failures included) log as slog lines at WARN. OTel's own config and limit warnings still print as plain text on stderr.
 
@@ -55,7 +55,7 @@ GOCACHE="$RUNNER_TEMP/vetcache" go vet -vettool="$RUNNER_TEMP/ukubicheck" \
   -envban.allow=cmd/app/config.go -errkeys.registry=internal/errs/keys.go -loglevel.wrappers=internal/logs ./...
 ```
 
-An analyzer is turned off with `-<name>=false`; this repo's own CI runs it with `-errkeys=false`, since ukubi-go's library keys have no registry. ukubi-ci's `go-checks` passes no analyzer flags today, so an app adopting the tool through it waits for a `vettool-flags` input there.
+An analyzer is turned off with `-<name>=false`, and `-<name>` alone runs only that one. An app does not write this command: it lists the flags in its `.gate.yml` ([The gate](#the-gate)).
 
 Ceilings, each a reason to keep an app's own guard until it is covered:
 
@@ -66,6 +66,45 @@ Ceilings, each a reason to keep an app's own guard until it is covered:
 - pkgstate does not follow a write through a range's value variable (`for _, v := range tbl` with `v` a slice), through a copied struct element that holds a slice, map or pointer, or through a mutating method on a made value (`regexp.Longest`). It does not check writes from `_test.go` files, so a test that swaps a global passes. It checks writes into the module's own variables only: a write into a dependency's or the standard library's (`http.DefaultClient.Timeout = …`, `flag.Usage = …`) passes.
 - A positive control fires only while its package is analyzed: a mistyped wrapper directory or allowed file in a package vet never visits passes.
 - The tests' `testdata` modules use `replace` directives to local stubs (an exception to standard §4's no-`replace` rule, for testdata only). Directories with a `go.mod` are left out of the module zip, so `cmd/ukubicheck`'s tests run only from a checkout, not from the module cache.
+
+## The gate
+
+One Go quality gate for every repo, the same in CI and on a laptop. Beside its `go.mod`, a repo holds the version it runs, in a module of its own (`dev/gate/go.mod` and `go.sum`: Renovate sees it, a warm cache runs it offline, and the app's own requirements do not move with it):
+
+```sh
+mkdir -p dev/gate && cd dev/gate && go mod init gate && go get -tool github.com/MohammadBnei/ukubi-go/cmd/ukubicheck@v0.5.0
+```
+
+```sh
+#!/bin/sh
+# dev/gate.sh: the Go quality gate (ukubi-go README). [base]: a ref or a sha; default the CI event's, or origin/main.
+exec go tool -modfile=dev/gate/go.mod ukubicheck gate "$@"
+```
+
+```yaml
+# .gate.yml: only what is true of this repo. Every key is optional, and so is the file; a key it does not know, or one with
+# no value, stops the gate.
+backlog: true                             # findings of the shared list are still in the tree
+builds: [{goos: js, goarch: wasm}]        # platforms to check beside the host's
+build-tags: [integration]                 # the tags golangci-lint reads the code with
+words: [participe]                        # not misspellings here
+exclusions:                               # golangci-lint's own rules, each with its reason
+  - {path: cmd/wasm/main.go, linters: [unused]}   # the page calls its exports
+ukubicheck: [-envban.allow=cmd/app/config.go]     # the analyzers' flags; without the key they do not run
+```
+
+CI runs it with ukubi-ci's `go-gate` action, on a full clone (`fetch-depth: 0`).
+
+| What runs | On |
+| --- | --- |
+| The shared linters ([golangci.yml](internal/gate/golangci.yml)) | the whole tree; with a `backlog`, what is new since the merge base |
+| golangci-lint's default linters | only with a `backlog`: the whole tree, when `go.mod` or `go.sum` changed or there is no base |
+| ukubicheck | the whole tree |
+| The ratchet: cognitive complexity 20, cyclomatic 15, 50 statements, package average 8 | what grew over a limit since the merge base; nothing without a base |
+
+The base is the event's: a pull request's base, a push's previous commit. When a push has none (a new branch, a force-push), and for a dispatch, it is where the branch left main. Only main itself can have no base: its nightly, its dispatch, a force-push to it. There a repo with a `backlog` is held to the default linters alone. A shallow clone, a mistyped base or a pull request's missing one stops the gate, since it would otherwise pass while checking less.
+
+Owners: the linters, their settings and golangci-lint's version are `internal/gate`'s, so changing one is a release here and a version bump in each `dev/gate/go.mod`. golangci-lint comes from `PATH` at that version, else it is built once into Go's build cache (some minutes).
 
 ## License
 

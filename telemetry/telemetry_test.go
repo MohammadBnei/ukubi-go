@@ -159,7 +159,7 @@ func TestErrorHandler(t *testing.T) {
 		return
 	}
 	for mode := range want {
-		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestErrorHandler$", "-test.count=1") //nolint:gosec // test: re-runs this test binary with a fixed flag
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestErrorHandler$", "-test.count=1")
 		cmd.Env = append(os.Environ(), "TELEMETRY_ERROR_HANDLER="+mode)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("%s: %v\n%s", mode, err, out)

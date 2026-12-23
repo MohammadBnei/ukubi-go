@@ -1,0 +1,6 @@
+# What this repo tells the Go gate (README, "The gate"). The rules are internal/gate's.
+ukubicheck:
+  # the model, not an app: its library keys (errs.KeyInternal, connectkeys.KeyInternal, errs.From's "source.code") have no registry
+  - -errkeys=false
+  # the gate runs git, go and golangci-lint, and reads which event started it
+  - -envban.allow=internal/gate/exec.go

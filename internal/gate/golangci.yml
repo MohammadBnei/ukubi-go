@@ -1,8 +1,10 @@
-# The Go lint gate. CI runs it on the whole module (golangci-lint run ./...): any finding fails; a justified exception is a
-# //nolint:<linter> // <reason> on the line. Complexity and size (cognitive, cyclomatic, statements, package
-# average) are dev/ratchet.sh's, which also catches an old function that grows.
-# Copied from voconsteroid's (which copied tinker's); keep the linter lists of the three equal.
+# The Go lint list of every ukubi repo: this file is its one owner. `ukubicheck gate` runs golangci-lint on it with the
+# build tags, words and exclusions of the repo's own .gate.yml added: a repo adds, it never replaces.
+# Complexity and size are the ratchet's (ratchet.go). A justified exception is a //nolint:<linter> // <reason> on the line.
 version: "2"
+run:
+  # Exclusion paths are the module's own (this file is handed over from a temporary directory).
+  relative-path-mode: gomod
 linters:
   default: none
   # Bugs and agent slop, chosen by a full run on tinker and vos (2026-12-15). Left out as taste or noise: varnamelen,
@@ -60,10 +62,10 @@ linters:
     exhaustive: { default-signifies-exhaustive: true }
   exclusions:
     rules:
-      # tests read their own testdata by path and convert small test counts.
+      # tests read their own testdata by path, convert small counts and run their own commands.
       - path: _test\.go
         linters: [gosec]
-        text: "G304|G115"
+        text: "G304|G115|G204|G702"
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
