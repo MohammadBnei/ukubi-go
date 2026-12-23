@@ -6,6 +6,7 @@ import (
 	"go/types"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -21,7 +22,7 @@ type source struct {
 	*ast.File
 	name string // its real name (//line ignored), but a cgo file's x.cgo1.go is x.go
 	rel  string // name, relative to the module root
-	test bool   // a _test.go file: tests hold state and read what they like
+	test bool   // a _test.go file or test support: tests hold state and read what they like
 	gen  bool   // generated (ast.IsGenerated), but not a user file cmd/cgo rewrote
 	cgo  bool   // a user file cmd/cgo rewrote: it imported "C"
 }
@@ -43,10 +44,25 @@ func sources(pass *analysis.Pass) []source {
 		if cgo {
 			name = pass.Fset.PositionFor(f.Package, true).Filename
 		}
-		out = append(out, source{File: f, name: name, rel: relFile(pass, name), test: strings.HasSuffix(name, "_test.go"),
+		out = append(out, source{File: f, name: name, rel: relFile(pass, name), test: strings.HasSuffix(name, "_test.go") || testSupport(pass.TypesInfo, f),
 			gen: ast.IsGenerated(f) && !cgo, cgo: cgo})
 	}
 	return out
+}
+
+// testSupport reports whether f, not a _test.go file, is made for tests (a testenv, a dbtest): it exports a function that
+// takes a testing.TB, *T, *B or *M, which only a test has. Importing testing is not enough: any file can.
+func testSupport(info *types.Info, f *ast.File) bool {
+	return slices.ContainsFunc(f.Decls, func(d ast.Decl) bool {
+		fn, ok := d.(*ast.FuncDecl)
+		return ok && fn.Name.IsExported() && slices.ContainsFunc(fn.Type.Params.List, func(p *ast.Field) bool {
+			switch types.TypeString(info.TypeOf(p.Type), nil) {
+			case "testing.TB", "*testing.T", "*testing.B", "*testing.M":
+				return true
+			}
+			return false
+		})
+	})
 }
 
 // relDir is the package's directory relative to its module root ("." at the root), or its import path outside a module.

@@ -38,7 +38,7 @@ Contributors: `proto/` is one buf module (`buf.yaml`: STANDARD lint, PACKAGE bre
 
 ## ukubicheck
 
-Four `go/analysis` analyzers in one vet tool. Each type-checks the code (an import alias, a dot import, a method value and a call all name the same object), skips `_test.go` files, and with its flags empty bans everywhere.
+Four `go/analysis` analyzers in one vet tool. Each type-checks the code (an import alias, a dot import, a method value and a call all name the same object), skips `_test.go` files and test support (a file that exports a function taking a `testing.TB`, `*T`, `*B` or `*M`), and with its flags empty bans everywhere.
 
 | Analyzer | Refuses | Flags |
 | --- | --- | --- |
