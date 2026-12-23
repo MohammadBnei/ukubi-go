@@ -5,7 +5,8 @@
 //
 // Its analyzers are envban (only the config file reads the environment), errkeys (a key is one of the registry's
 // constants), pkgstate (no mutable package-level state) and loglevel (no log package outside the wrappers), which skip
-// tests and with their flags empty ban everywhere. Each type-checks the code. -vettool replaces go vet's own analyzers, so run plain go vet too. See the README for the flags and the ceilings.
+// tests and with their flags empty ban everywhere, and nilwrap (no %w of an error that can be nil). Each type-checks the
+// code. -vettool replaces go vet's own analyzers, so run plain go vet too. See the README for the flags and the ceilings.
 //
 // The same binary is the whole Go quality gate of a repo, run where its go.mod is (package gate):
 //
@@ -34,5 +35,5 @@ func main() {
 			return
 		}
 	}
-	unitchecker.Main(envBan(), errKeys(), pkgState(), logLevel())
+	unitchecker.Main(envBan(), errKeys(), pkgState(), logLevel(), nilWrap())
 }
