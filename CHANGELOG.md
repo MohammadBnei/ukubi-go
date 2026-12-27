@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-27
 
 Apps that use `Handler` and go from v0.4.0 or older straight to this release: v0.4.1 brought otelhttp v0.73.0, whose server span records the request's `url.query` (a sign-in `code`, a token: the library masks only five cloud signature keys) and `url.path`. Read the fix below as the reason to go to this release, not v0.4.1.
 
