@@ -20,6 +20,11 @@
 // limits and OTEL_GO_X_*: the libraries' own reads, which each app's configuration docs name (the game's README,
 // atlas's main.go doc comment).
 //
+// What leaves: every span passes one door (door.go) on its way to the exporter. A library's span keeps only the attributes
+// on an allow-list (route, method, status, sizes, RPC, error type: not the path, the query, the user agent, an address or
+// a header), an app's keeps what it set but not the text of a failure, and an outside caller's tracestate is cleared on a
+// link. Root and QuietRoot start a span for background work, Transport one client span per outbound HTTP call.
+//
 // Spans: one server span per route, named by its pattern; a request no route takes has none. A Connect handler given
 // Interceptors, or a gRPC server given ServerOption, has one RPC server span per call, named by its procedure or
 // method, and no metrics. Every server is treated as public, so a traceparent from outside starts a new trace linked
@@ -51,7 +56,10 @@ import (
 )
 
 // Tracing is an app's tracer, or none (the zero value: Handler wraps nothing).
-type Tracing struct{ tp *sdktrace.TracerProvider }
+type Tracing struct {
+	tp *sdktrace.TracerProvider
+	q  *quiet // holds the quiet roots' traces until they end (nil: no exporter)
+}
 
 // New is the tracing for endpoint, the OTLP/HTTP traces URL in full (its /v1/traces path included; "" = none).
 func New(endpoint, service string) (*Tracing, error) {
@@ -78,10 +86,14 @@ func WithExporter(exp sdktrace.SpanExporter, service string) *Tracing {
 		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.AlwaysSample())),
 		sdktrace.WithResource(resource.NewSchemaless(semconv.ServiceName(service))),
 	}
+	t := &Tracing{}
 	if exp != nil {
-		opts = append(opts, sdktrace.WithBatcher(exp))
+		// every span passes the door (door.go) on its way to exp, and the quiet roots' traces wait for their end first
+		t.q = newQuiet(sdktrace.NewBatchSpanProcessor(door{exp}))
+		opts = append(opts, sdktrace.WithSpanProcessor(t.q))
 	}
-	return &Tracing{tp: sdktrace.NewTracerProvider(opts...)}
+	t.tp = sdktrace.NewTracerProvider(opts...)
+	return t
 }
 
 // Interceptors is what a Connect handler adds for its RPC spans: otelconnect's, or none without tracing. Mount that
